@@ -58,10 +58,20 @@ async function colorsFromLogo(file) {
 }
 
 // primary = darker, readable under white text. vibrant = lighter partner for gradients.
+function fromHsl(h, s, l) {
+  const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return toHex([f(0) * 255, f(8) * 255, f(4) * 255]);
+}
+// A lighter partner that keeps the brand's saturation (mixing with white makes it pastel and unreadable as text).
+function lighter(c) { const [h, s, l] = hsl(c); return fromHsl(h, Math.min(1, s * 1.05), Math.min(.62, l + .16)); }
 function brandPair(c1, c2) {
+  const orig = c2 ? (lum(c1) <= lum(c2) ? c1 : c2) : c1;
   let [p, v] = c2 ? (lum(c1) <= lum(c2) ? [c1, c2] : [c2, c1]) : [c1, null];
   let tries = 0; while (contrast(p, "#FFFFFF") < 4.5 && tries++ < 20) p = mix(p, "#000000", .06);
-  if (!v || contrast(p, v) < 1.35) v = mix(p, "#FFFFFF", .38);
+  // If the brand color had to be darkened, the original brand color becomes the partner: it is the color people know.
+  if (!v && p !== orig) v = orig;
+  if (!v || contrast(p, v) < 1.25) v = lighter(p);
   return { primary: p, vibrant: v };
 }
 
@@ -92,7 +102,7 @@ function brandPair(c1, c2) {
   if (c1) {
     const pair = brandPair(c1, c2);
     if (pair.primary !== c1 && pair.primary !== c2) notes.push(`Primary darkened to ${pair.primary} so white text on it stays readable.`);
-    if (!c2) notes.push(`Partner color derived: ${pair.vibrant}`);
+    if (!c2) notes.push(pair.vibrant === c1 ? `Partner color: your original brand color ${c1}, for gradients and accents.` : `Partner color derived: ${pair.vibrant}`);
     Object.assign(brand, pair);
   }
   if (typeof args.name === "string") brand.name = args.name;

@@ -221,7 +221,8 @@ const R = {
     return { focus: [1500, 700, 520], body, anim };
   },
 
-  // KPI cards (2-4). items = [{ label, value, unit?, delta?, good?, note?, trend?: [numbers] }]. hero = index of the card in brand color.
+  // KPI cards (2-4). items = [{ label, value, unit?, delta?, good?, note?, trend?: [numbers] }]. hero = index of the card in brand color
+  // (if that item has good: false, the hero card goes red instead: bad news never wears the brand color).
   // delta is colored by meaning: good: true = green, good: false = red, undefined = neutral. The arrow follows the sign (+/-).
   kpis(D, { items, hero = 0, note }) {
     const { K, T, M, icon, card, block, pill } = D, n = items.length, gap = 40, w = (1704 - gap * (n - 1)) / n, y = 330, h = 470;
@@ -229,7 +230,8 @@ const R = {
     const anim = [];
     items.forEach((it, i) => {
       const x = 108 + i * (w + gap), on = i === hero, fg = on ? K.ON : K.W, sub = on ? K.SOFT : K.MUT;
-      body += M("k" + i) + (on ? block(x, y, w, h, 26) : card(x, y, w, h, 26));
+      const badHero = on && it.good === false; // a bad number never gets the brand hero: it goes red
+      body += M("k" + i) + (badHero ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="26" fill="${K.RED}" filter="url(#sh)"/>` : on ? block(x, y, w, h, 26) : card(x, y, w, h, 26));
       body += T(x + 44, y + 70, it.label.toUpperCase(), { size: 18, wt: 600, fill: on ? K.SOFT : K.DIM, ls: 3 });
       const vlen = String(it.value).length * .62 + (it.unit ? (String(it.unit).length + (/^[A-Za-z]{2,}/.test(it.unit) ? 1 : 0)) * .5 : 0), vs = Math.min(150, (w - 88) / Math.max(vlen, 1));
       body += TRv(x + 44, it.trend ? y + 70 + vs + 30 : y + h / 2 + vs * .32, it.value, it.unit, vs, on ? K.ON : "url(#acc)", sub);
@@ -245,7 +247,7 @@ const R = {
         const c = it.good === true ? K.GREEN : it.good === false ? K.RED : (on ? K.ON : K.MUT);
         const down = /^[-−–]/.test(String(it.delta).trim()), flat = !/^[-−–+]/.test(String(it.delta).trim());
         const ic = flat ? Fi.FiMinus : down ? Fi.FiArrowDownRight : Fi.FiArrowUpRight;
-        body += pill(x + 44, y + h - 76, it.delta, { size: 19, h: 46, ic, icColor: on ? K.ON : c, textFill: on ? K.ON : c, fill: on ? D.mix(K.ACC, "#FFFFFF", .16) : D.mix(D.dark ? "#0B1236" : "#FFFFFF", c, .1), stroke: on ? D.mix(K.ACC, "#FFFFFF", .45) : c }).svg;
+        body += pill(x + 44, y + h - 76, it.delta, { size: 19, h: 46, ic, icColor: on ? K.ON : c, textFill: on ? K.ON : c, fill: on ? D.mix(badHero ? K.RED : K.ACC, "#FFFFFF", .16) : D.mix(D.dark ? "#0B1236" : "#FFFFFF", c, .1), stroke: on ? D.mix(badHero ? K.RED : K.ACC, "#FFFFFF", .45) : c }).svg;
         if (it.note) body += T(x + 44 + pill(0, 0, it.delta, { size: 19, h: 46, ic }).w + 16, y + h - 46, it.note, { size: 19, fill: sub });
       } else if (it.note) body += T(x + 44, y + h - 46, it.note, { size: 19, fill: sub });
       anim.push(["k" + i, "fade", i * 160, 450]);
